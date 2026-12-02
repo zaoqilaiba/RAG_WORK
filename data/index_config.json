@@ -11,7 +11,7 @@
     "normalization": true
   },
   "reranker": {
-    "model": "BAAI/bge-reranker-large",
+    "model": "BAAI/bge-reranker-v2-m3",
     "device_policy": "cuda_fp16_with_cpu_fallback"
   },
   "generation": {
