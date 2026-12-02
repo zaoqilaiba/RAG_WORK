@@ -50,6 +50,7 @@ class RetrievalState(TypedDict, total=False):
     """Mutable state passed through the retrieval graph."""
 
     query: str
+    retrieval_query: str
     top_k: int
     ef_search: int | None
     query_embedding: list[float]

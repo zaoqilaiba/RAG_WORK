@@ -14,6 +14,7 @@ from src.retrieval.nodes import (
     embed_query,
     generate_answer,
     parent_expand,
+    translate_query,
 )
 from src.retrieval.schemas import RetrievalState
 
@@ -21,6 +22,7 @@ from src.retrieval.schemas import RetrievalState
 def build_retrieval_graph():
     """Build and compile the retrieval workflow."""
     workflow = StateGraph(RetrievalState)
+    workflow.add_node("translate_query", translate_query)
     workflow.add_node("embed_query", embed_query)
     workflow.add_node("child_dense_retrieve", child_dense_retrieve)
     workflow.add_node("child_sparse_retrieve", child_sparse_retrieve)
@@ -30,7 +32,8 @@ def build_retrieval_graph():
     workflow.add_node("generate_answer", generate_answer)
     workflow.add_node("build_answer", build_answer)
 
-    workflow.set_entry_point("embed_query")
+    workflow.set_entry_point("translate_query")
+    workflow.add_edge("translate_query", "embed_query")
     workflow.add_edge("embed_query", "child_dense_retrieve")
     workflow.add_edge("embed_query", "child_sparse_retrieve")
     workflow.add_edge("child_dense_retrieve", "child_rrf_fuse")

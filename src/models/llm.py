@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from functools import lru_cache
 
 from openai import AsyncOpenAI
@@ -11,6 +12,19 @@ from src.config import Settings, get_settings
 from src.retrieval.schemas import Candidate
 
 logger = logging.getLogger(__name__)
+
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+
+_TRANSLATION_PROMPT = (
+    "Translate the following query into English for retrieval over an English "
+    "knowledge base. Output only the translated query, with no explanation."
+)
+
+
+def needs_translation(query: str) -> bool:
+    """Return True when the query contains CJK characters."""
+    return bool(_CJK_RE.search(query))
+
 
 _SYSTEM_PROMPT = (
     "You are a credit-card support answer assistant. "
@@ -53,11 +67,33 @@ class DeepSeekAnswerGenerator:
             and bool(self.settings.deepseek_api_key)
         )
         self.client: AsyncOpenAI | None = None
-        if self.enabled:
+        if self.settings.deepseek_api_key:
             self.client = AsyncOpenAI(
                 api_key=self.settings.deepseek_api_key,
                 base_url=self.settings.deepseek_base_url,
             )
+        self.enabled = self.enabled and self.client is not None
+
+    async def translate(self, query: str) -> str | None:
+        """Translate a CJK query into English; return None when unnecessary."""
+        if not needs_translation(query) or self.client is None:
+            return None
+        try:
+            response = await self.client.chat.completions.create(
+                model=self.settings.deepseek_model,
+                messages=[
+                    {"role": "system", "content": _TRANSLATION_PROMPT},
+                    {"role": "user", "content": query},
+                ],
+                temperature=0,
+                max_tokens=128,
+                timeout=self.settings.deepseek_timeout_seconds,
+            )
+            content = response.choices[0].message.content
+            return content.strip() if content else None
+        except Exception as exc:
+            logger.warning("Query translation failed; using original query: %s", exc)
+            return None
 
     async def generate(self, query: str, candidates: list[Candidate]) -> str | None:
         """Generate a grounded answer, or return None to trigger fallback."""

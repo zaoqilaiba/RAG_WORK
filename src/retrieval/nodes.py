@@ -62,10 +62,22 @@ def _with_latency(state: RetrievalState, key: str, value: float) -> dict:
     return {"latency_ms": latency}
 
 
+async def translate_query(state: RetrievalState) -> dict:
+    """Translate a CJK query into English for retrieval."""
+    started = time.perf_counter()
+    translated = await get_deepseek_generator().translate(state["query"])
+    retrieval_query = translated or state["query"]
+    elapsed = (time.perf_counter() - started) * 1000
+    return {
+        "retrieval_query": retrieval_query,
+        **_with_latency(state, "query_translation", elapsed),
+    }
+
+
 async def embed_query(state: RetrievalState) -> dict:
     """Embed the query with the local dense model."""
     started = time.perf_counter()
-    vector = get_embedding_model().encode([state["query"]])[0]
+    vector = get_embedding_model().encode([state["retrieval_query"]])[0]
     elapsed = (time.perf_counter() - started) * 1000
     return {
         "query_embedding": vector,
@@ -182,7 +194,9 @@ async def child_sparse_retrieve(state: RetrievalState) -> dict:
     settings = get_settings()
     started = time.perf_counter()
     async with session_scope() as session:
-        hits = await child_sparse_search(session, state["query"], settings.sparse_top_k)
+        hits = await child_sparse_search(
+            session, state["retrieval_query"], settings.sparse_top_k
+        )
     elapsed = (time.perf_counter() - started) * 1000
     candidates = [
         Candidate(
@@ -225,7 +239,9 @@ async def child_rerank(state: RetrievalState) -> dict:
     settings = get_settings()
     started = time.perf_counter()
     candidates = state.get("fused_children", [])
-    pairs = [(state["query"], candidate.content) for candidate in candidates]
+    pairs = [
+        (state["retrieval_query"], candidate.content) for candidate in candidates
+    ]
     scores = get_reranker_model().score_pairs(pairs)
     scored = [
         candidate.model_copy(update={"score": score, "source": "rerank"})

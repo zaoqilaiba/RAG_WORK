@@ -49,7 +49,7 @@ async def search(request: SearchRequest) -> SearchResponse:
         )
     )
     rerank = detail.get("child_rerank", 0.0)
-    generation = detail.get("llm_generate", 0.0)
+    generation = detail.get("query_translation", 0.0) + detail.get("llm_generate", 0.0)
     latency = LatencyBreakdown(
         retrieval=round(retrieval, 3),
         rerank=rerank,
