@@ -82,7 +82,8 @@ def write_report(data: dict[str, Any], settings: Settings) -> Path:
         "",
         "- Baseline: dense-only pgvector retrieval.",
         "- Enhanced: dense + tsvector retrieval, RRF fusion, BGE reranking.",
-        "- Model: BAAI/bge-large-en-v1.5 with BAAI/bge-reranker-large.",
+        f"- Model: {settings.embedding_model_path.name} with "
+        f"{settings.reranker_model_path.name}.",
         f"- Answer generation: {data.get('generation_mode', 'extractive')}.",
         f"- Runtime `ef_search`: {settings.ef_search_values[0]}.",
         "- Metrics are computed against the original `relevant_doc_ids`.",
