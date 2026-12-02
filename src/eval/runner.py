@@ -25,6 +25,7 @@ from src.eval.chunking import (
     build_parent_child_chunks,
     build_parent_summary,
 )
+from src.eval.judge import run_llm_judge
 from src.eval.metrics import aggregate_results
 from src.eval.report import write_report
 from src.eval.schemas import EvalQuery, EvalResult
@@ -103,6 +104,10 @@ async def run_enhanced(queries: list[EvalQuery]) -> list[EvalResult]:
                 metadata={
                     "answer": state.get("answer", ""),
                     "generation_mode": state.get("generation_mode", "extractive"),
+                    "contexts": [
+                        candidate.content
+                        for candidate in state.get("reranked_candidates", [])
+                    ],
                 },
             )
         )
@@ -424,9 +429,18 @@ async def run_evaluation() -> dict[str, Any]:
 
     baseline_results = await run_baseline(queries)
     enhanced_results = await run_enhanced(queries)
+    judge_cases = [
+        {
+            "query": query.query,
+            "contexts": result.metadata.get("contexts", []),
+            "answer": result.metadata.get("answer", ""),
+        }
+        for query, result in zip(queries, enhanced_results, strict=True)
+    ]
     data = {
         "baseline": aggregate_results(baseline_results),
         "enhanced": aggregate_results(enhanced_results),
+        "llm_judge": await run_llm_judge(judge_cases),
         "tuning": await run_tuning(queries),
         "chunking": await run_chunking_comparison(queries),
         "parent_child": await run_parent_child_comparison(queries),

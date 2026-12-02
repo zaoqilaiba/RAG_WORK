@@ -7,10 +7,10 @@
     "precision@10": 0.13999999999999999,
     "ndcg@10": 0.9411852238312347,
     "mrr": 0.9277777777777777,
-    "retrieval_p50_ms": 10.179149976465851,
-    "retrieval_p95_ms": 13.040374990669076,
-    "end_to_end_p50_ms": 10.179149976465851,
-    "end_to_end_p95_ms": 13.040374990669076
+    "retrieval_p50_ms": 9.30385000538081,
+    "retrieval_p95_ms": 11.437294969800858,
+    "end_to_end_p50_ms": 9.30385000538081,
+    "end_to_end_p95_ms": 11.437294969800858
   },
   "enhanced": {
     "recall@5": 0.9888888888888888,
@@ -20,29 +20,36 @@
     "precision@10": 0.14333333333333328,
     "ndcg@10": 0.9759699202535993,
     "mrr": 0.9833333333333333,
-    "retrieval_p50_ms": 80.8025,
-    "retrieval_p95_ms": 121.91364999999999,
-    "end_to_end_p50_ms": 15711.982,
-    "end_to_end_p95_ms": 18734.84885
+    "retrieval_p50_ms": 84.525,
+    "retrieval_p95_ms": 167.85064999999992,
+    "end_to_end_p50_ms": 16187.485,
+    "end_to_end_p95_ms": 18420.525299999998
+  },
+  "llm_judge": {
+    "judged_cases": 30,
+    "context_relevance": 0.9467,
+    "faithfulness": 1.0,
+    "score_scale": "0-1 (raw 0-5 divided by 5)",
+    "judge_model": "deepseek-chat"
   },
   "tuning": {
     "40": {
       "recall@10": 0.9888888888888888,
       "ndcg@10": 0.9411852238312347,
-      "retrieval_p50_ms": 10.7008499908261,
-      "retrieval_p95_ms": 13.5752749920357
+      "retrieval_p50_ms": 10.07404999108985,
+      "retrieval_p95_ms": 18.936975006363348
     },
     "80": {
       "recall@10": 0.9888888888888888,
       "ndcg@10": 0.9411852238312347,
-      "retrieval_p50_ms": 10.880450019612908,
-      "retrieval_p95_ms": 15.40399500809144
+      "retrieval_p50_ms": 10.401300009107217,
+      "retrieval_p95_ms": 13.107120001222935
     },
     "120": {
       "recall@10": 0.9888888888888888,
       "ndcg@10": 0.9411852238312347,
-      "retrieval_p50_ms": 10.698850004700944,
-      "retrieval_p95_ms": 15.569655006402163
+      "retrieval_p50_ms": 10.425200016470626,
+      "retrieval_p95_ms": 13.310624973382795
     }
   },
   "chunking": {
@@ -51,24 +58,24 @@
       "precision@10": 0.13333333333333336,
       "mrr": 0.9277777777777777,
       "ndcg@10": 0.9318963672174856,
-      "retrieval_p50_ms": 10.910849989159033,
-      "retrieval_p95_ms": 12.532709969673306
+      "retrieval_p50_ms": 10.321450012270361,
+      "retrieval_p95_ms": 19.807684997795143
     },
     "fixed_window": {
       "recall@10": 0.9666666666666667,
       "precision@10": 0.13333333333333336,
       "mrr": 0.9277777777777777,
       "ndcg@10": 0.9318963672174856,
-      "retrieval_p50_ms": 9.492999990470707,
-      "retrieval_p95_ms": 14.426059974357477
+      "retrieval_p50_ms": 8.094449993222952,
+      "retrieval_p95_ms": 12.451184995006766
     },
     "hierarchical": {
       "recall@10": 0.9888888888888888,
       "precision@10": 0.13999999999999999,
       "mrr": 0.9777777777777777,
       "ndcg@10": 0.9683266422148783,
-      "retrieval_p50_ms": 8.462950005196035,
-      "retrieval_p95_ms": 11.065079999389123
+      "retrieval_p50_ms": 8.826099976431578,
+      "retrieval_p95_ms": 15.446730001713142
     }
   },
   "parent_child": {
@@ -77,24 +84,24 @@
       "precision@10": 0.14333333333333328,
       "mrr": 0.9277777777777777,
       "ndcg@10": 0.9424514905000053,
-      "retrieval_p50_ms": 23.74944998882711,
-      "retrieval_p95_ms": 41.25653499504551
+      "retrieval_p50_ms": 22.97274998272769,
+      "retrieval_p95_ms": 29.305734971421767
     },
     "parent_child_hybrid_rerank_full": {
       "recall@10": 1.0,
       "precision@10": 0.14333333333333328,
       "mrr": 0.8972222222222221,
       "ndcg@10": 0.9180960323583688,
-      "retrieval_p50_ms": 56.281650002347305,
-      "retrieval_p95_ms": 81.24336000182666
+      "retrieval_p50_ms": 53.99345001205802,
+      "retrieval_p95_ms": 79.29880500014404
     },
     "parent_child_hybrid_rerank_summary": {
       "recall@10": 1.0,
       "precision@10": 0.14333333333333328,
       "mrr": 0.8761111111111111,
       "ndcg@10": 0.9054187466154465,
-      "retrieval_p50_ms": 56.281650002347305,
-      "retrieval_p95_ms": 81.24336000182666
+      "retrieval_p50_ms": 53.99345001205802,
+      "retrieval_p95_ms": 79.29880500014404
     }
   },
   "generation_mode": "deepseek",

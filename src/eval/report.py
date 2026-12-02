@@ -51,6 +51,7 @@ def write_report(data: dict[str, Any], settings: Settings) -> Path:
     tuning = data["tuning"]
     chunking = data["chunking"]
     parent_child = data.get("parent_child", {})
+    llm_judge = data.get("llm_judge", {})
 
     core_columns = [
         "Recall@5",
@@ -130,6 +131,22 @@ def write_report(data: dict[str, Any], settings: Settings) -> Path:
             ),
         ],
     )
+
+    if llm_judge:
+        lines += _metric_table(
+            "LLM-as-a-Judge (0-1, higher is better)",
+            ["Context Relevance", "Faithfulness", "Judged Cases"],
+            [
+                (
+                    llm_judge.get("judge_model", "LLM judge"),
+                    [
+                        llm_judge["context_relevance"],
+                        llm_judge["faithfulness"],
+                        float(llm_judge.get("judged_cases", 0)),
+                    ],
+                )
+            ],
+        )
 
     lines += _metric_table(
         "HNSW ef_search tuning (dense baseline)",
