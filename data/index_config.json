@@ -1,0 +1,64 @@
+{
+  "database": {
+    "image": "pgvector/pgvector:pg16",
+    "vector_extension": "vector",
+    "main_table": "documents",
+    "chunk_tables": ["chunk_variants", "chunk_parents", "chunk_children"]
+  },
+  "embedding": {
+    "model": "BAAI/bge-large-en-v1.5",
+    "dimension": 1024,
+    "normalization": true
+  },
+  "reranker": {
+    "model": "BAAI/bge-reranker-large",
+    "device_policy": "cuda_fp16_with_cpu_fallback"
+  },
+  "generation": {
+    "provider": "deepseek",
+    "model": "deepseek-chat",
+    "base_url": "https://api.deepseek.com/v1",
+    "fallback": "extractive_answer"
+  },
+  "retrieval": {
+    "primary_strategy": "parent_child_hybrid_rerank",
+    "dense_top_k": 50,
+    "sparse_top_k": 50,
+    "fused_top_k": 30,
+    "final_top_k": 10,
+    "rrf_k": 60,
+    "runtime_ef_search": 40,
+    "answer_source": "parent_expand_by_child_score"
+  },
+  "indexes": {
+    "hnsw": {
+      "operator_class": "vector_cosine_ops",
+      "m": 16,
+      "ef_construction": 64,
+      "tables": ["documents", "chunk_variants", "chunk_parents", "chunk_children"]
+    },
+    "gin": {
+      "tables": ["documents", "chunk_variants", "chunk_children"],
+      "text_search_config": "english"
+    }
+  },
+  "tuning": {
+    "ef_search_values": [40, 80, 120],
+    "selected": 40,
+    "selection_reason": "质量指标一致时选择最小搜索工作量，P95 满足低于 100ms 目标"
+  },
+  "latest_results": {
+    "baseline": {
+      "recall_at_10": 0.9889,
+      "mrr": 0.9278,
+      "ndcg_at_10": 0.9412,
+      "retrieval_p95_ms": 11.7909
+    },
+    "enhanced": {
+      "recall_at_10": 1.0,
+      "mrr": 0.9833,
+      "ndcg_at_10": 0.9766,
+      "retrieval_p95_ms": 87.1687
+    }
+  }
+}

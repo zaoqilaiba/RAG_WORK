@@ -1,0 +1,34 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Runtime artifacts
+reports/api.log
+reports/api.err.log
+reports/api.pid
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Workspace-only source copies and assessment input
+/kb_documents.json
+/eval_queries.json
+/AI Engineer 技术评估.pdf

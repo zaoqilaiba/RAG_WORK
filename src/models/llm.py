@@ -1,0 +1,86 @@
+"""DeepSeek answer generation client."""
+
+from __future__ import annotations
+
+import logging
+from functools import lru_cache
+
+from openai import AsyncOpenAI
+
+from src.config import Settings, get_settings
+from src.retrieval.schemas import Candidate
+
+logger = logging.getLogger(__name__)
+
+_SYSTEM_PROMPT = (
+    "You are a credit-card support answer assistant. "
+    "Answer only from the provided evidence. "
+    "Be concise and factual. Do not invent numbers, policies, or products. "
+    "Cite evidence document IDs when relevant."
+)
+
+
+def build_answer_prompt(query: str, candidates: list[Candidate]) -> str:
+    """Build a grounded prompt from the query and reranked candidates."""
+    evidence_blocks = []
+    for candidate in candidates[:5]:
+        content = candidate.content[:1400].replace("\n", " ")
+        evidence_blocks.append(
+            f"[{candidate.doc_id}] {candidate.title}\n{content}"
+        )
+    evidence = "\n\n".join(evidence_blocks) or "No evidence provided."
+    return (
+        f"User question:\n{query}\n\n"
+        f"Evidence documents:\n{evidence}\n\n"
+        "Write a concise answer using only the evidence above. "
+        "If the evidence is insufficient, say so explicitly."
+    )
+
+
+class DeepSeekAnswerGenerator:
+    """Generate answers through the OpenAI-compatible DeepSeek API."""
+
+    def __init__(self, settings: Settings | None = None) -> None:
+        """Initialize the DeepSeek client when an API key is configured."""
+        self.settings = settings or get_settings()
+        self.enabled = (
+            self.settings.use_deepseek_answer
+            and bool(self.settings.deepseek_api_key)
+        )
+        self.client: AsyncOpenAI | None = None
+        if self.enabled:
+            self.client = AsyncOpenAI(
+                api_key=self.settings.deepseek_api_key,
+                base_url=self.settings.deepseek_base_url,
+            )
+
+    async def generate(self, query: str, candidates: list[Candidate]) -> str | None:
+        """Generate a grounded answer, or return None to trigger fallback."""
+        if not self.enabled or self.client is None:
+            return None
+
+        try:
+            response = await self.client.chat.completions.create(
+                model=self.settings.deepseek_model,
+                messages=[
+                    {"role": "system", "content": _SYSTEM_PROMPT},
+                    {
+                        "role": "user",
+                        "content": build_answer_prompt(query, candidates),
+                    },
+                ],
+                temperature=self.settings.deepseek_temperature,
+                max_tokens=self.settings.deepseek_max_tokens,
+                timeout=self.settings.deepseek_timeout_seconds,
+            )
+            content = response.choices[0].message.content
+            return content.strip() if content else None
+        except Exception as exc:
+            logger.warning("DeepSeek generation failed; using extractive answer: %s", exc)
+            return None
+
+
+@lru_cache(maxsize=1)
+def get_deepseek_generator() -> DeepSeekAnswerGenerator:
+    """Return a cached DeepSeek answer generator."""
+    return DeepSeekAnswerGenerator()
