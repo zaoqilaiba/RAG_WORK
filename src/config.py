@@ -74,7 +74,7 @@ class Settings(BaseSettings):
     deepseek_temperature: float = Field(
         default=0.2, alias="DEEPSEEK_TEMPERATURE"
     )
-    deepseek_max_tokens: int = Field(default=400, alias="DEEPSEEK_MAX_TOKENS")
+    deepseek_max_tokens: int = Field(default=2000, alias="DEEPSEEK_MAX_TOKENS")
     deepseek_timeout_seconds: int = Field(
         default=60, alias="DEEPSEEK_TIMEOUT_SECONDS"
     )

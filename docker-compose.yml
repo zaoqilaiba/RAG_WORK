@@ -33,7 +33,7 @@ services:
       DB_PASSWORD: postgres
       DB_NAME: rag_work
       EMBEDDING_MODEL_PATH: /models/embedding/BAAI/bge-large-en-v1.5
-      RERANKER_MODEL_PATH: /models/rerank/BAAI/bge-reranker-large
+      RERANKER_MODEL_PATH: /models/rerank/BAAI/bge-reranker-v2-m3
       USE_DEEPSEEK_ANSWER: "true"
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com/v1}

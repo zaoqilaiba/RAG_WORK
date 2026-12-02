@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from sqlalchemy import func, literal, select, text
+from sqlalchemy import String, func, literal, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from src.config import Settings
@@ -360,8 +360,15 @@ async def child_sparse_search(
     query: str,
     top_k: int,
 ) -> list[dict[str, Any]]:
-    """Run full-text search over child chunks."""
-    tsquery = func.plainto_tsquery("english", query)
+    """Run full-text search over child chunks with OR semantics."""
+    tsquery = func.to_tsquery(
+        "english",
+        func.replace(
+            func.cast(func.plainto_tsquery("english", query), String),
+            "&",
+            " | ",
+        ),
+    )
     score = func.ts_rank(ChunkChild.search_vector, tsquery).label("score")
     result = await session.execute(
         select(ChunkChild, score)

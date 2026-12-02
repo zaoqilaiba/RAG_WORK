@@ -365,7 +365,7 @@ async def build_answer(state: RetrievalState) -> dict:
     ]
     doc_ids = ", ".join(item.doc_id for item in evidence)
     if doc_ids and "Evidence:" not in answer:
-        answer = f"{answer} Evidence: {doc_ids}."
+        answer = f"{answer}\n\nEvidence: {doc_ids}."
     elapsed = (time.perf_counter() - started) * 1000
     latency = _with_latency(state, "answer", elapsed)["latency_ms"]
     latency["total"] = round(sum(latency.values()), 3)

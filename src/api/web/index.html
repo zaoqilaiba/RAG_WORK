@@ -55,6 +55,10 @@
     }
     button.primary:hover:not(:disabled) { box-shadow: 0 8px 20px rgba(79,70,229,.35); transform: translateY(-1px); }
     button.primary:disabled { opacity: .6; cursor: not-allowed; }
+    .tip {
+      margin: 14px 0 0; padding: 10px 14px; border-radius: 10px;
+      background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 13px;
+    }
     .hint { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
     .examples { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     .examples button {
@@ -120,7 +124,7 @@
 
     <div class="card">
       <div class="search-row">
-        <textarea id="query" placeholder="输入你的问题，例如：信用卡年费如何减免？"></textarea>
+        <textarea id="query" placeholder="Enter your question, e.g. How do I waive the annual fee?"></textarea>
         <select id="topk" title="返回结果数量">
           <option value="3">Top 3</option>
           <option value="5" selected>Top 5</option>
@@ -128,11 +132,12 @@
         </select>
         <button id="searchBtn" class="primary">搜索</button>
       </div>
+      <div class="tip">提示：知识库为英文，使用英文提问检索效果更好</div>
       <div class="hint">试试这些问题：</div>
       <div class="examples">
-        <button type="button" data-q="信用卡年费如何减免？">信用卡年费如何减免？</button>
-        <button type="button" data-q="逾期还款会产生什么费用？">逾期还款会产生什么费用？</button>
-        <button type="button" data-q="如何申请临时额度？">如何申请临时额度？</button>
+        <button type="button" data-q="How do I waive the annual fee?">How do I waive the annual fee?</button>
+        <button type="button" data-q="What are the late payment fees?">What are the late payment fees?</button>
+        <button type="button" data-q="How do I apply for a credit limit increase?">How do I apply for a credit limit increase?</button>
       </div>
     </div>
 
