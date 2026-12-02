@@ -13,7 +13,9 @@ RUN apt-get update \
 COPY pyproject.toml README.md ./
 COPY src ./src
 
-RUN pip install .
+RUN echo "torch==2.15.0+cpu" > /tmp/pytorch-constraint.txt \
+    && pip install --extra-index-url https://download.pytorch.org/whl/cpu \
+                   -c /tmp/pytorch-constraint.txt .
 
 EXPOSE 8000
 
