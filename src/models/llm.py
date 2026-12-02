@@ -16,7 +16,10 @@ _SYSTEM_PROMPT = (
     "You are a credit-card support answer assistant. "
     "Answer only from the provided evidence. "
     "Be concise and factual. Do not invent numbers, policies, or products. "
-    "Cite evidence document IDs when relevant."
+    "Cite evidence document IDs when relevant. "
+    "Always respond in two clearly labeled sections: "
+    "first 'Original:' with the answer in the original language of the evidence "
+    "(usually English), then '中文翻译:' with an accurate Chinese translation."
 )
 
 
@@ -33,7 +36,9 @@ def build_answer_prompt(query: str, candidates: list[Candidate]) -> str:
         f"User question:\n{query}\n\n"
         f"Evidence documents:\n{evidence}\n\n"
         "Write a concise answer using only the evidence above. "
-        "If the evidence is insufficient, say so explicitly."
+        "If the evidence is insufficient, say so explicitly. "
+        "Give the original answer first, then the Chinese translation, "
+        "each under its own label as instructed."
     )
 
 
