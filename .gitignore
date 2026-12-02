@@ -24,6 +24,10 @@ reports/api.err.log
 reports/api.pid
 *.log
 
+# IDE / editor
+.idea/
+.vscode/
+
 # OS files
 .DS_Store
 Thumbs.db
