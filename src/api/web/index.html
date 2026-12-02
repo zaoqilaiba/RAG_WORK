@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apex RAG · 智能检索</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --accent: #4f46e5;
+      --accent-soft: #eef2ff;
+      --shadow: 0 10px 30px rgba(17, 24, 39, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(160deg, #eef2ff 0%, #f4f6fb 40%, #f8fafc 100%);
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
+    header { text-align: center; margin-bottom: 32px; }
+    .badge {
+      display: inline-block; padding: 6px 14px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+      font-size: 13px; font-weight: 600; letter-spacing: .3px;
+    }
+    h1 { margin: 16px 0 8px; font-size: 30px; letter-spacing: -.5px; }
+    header p { margin: 0; color: var(--muted); font-size: 15px; }
+    .card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 16px; box-shadow: var(--shadow); padding: 24px; margin-bottom: 20px;
+    }
+    .search-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    textarea {
+      flex: 1 1 420px; min-height: 64px; resize: vertical;
+      border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+      font: inherit; font-size: 15px; line-height: 1.5; outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(79,70,229,.12); }
+    select, button {
+      border-radius: 12px; padding: 0 16px; font: inherit; font-size: 15px;
+      height: 64px; border: 1px solid var(--line); background: #fff; color: var(--ink);
+      cursor: pointer; transition: transform .15s, box-shadow .2s, background .2s;
+    }
+    button.primary {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+      font-weight: 600; padding: 0 26px;
+    }
+    button.primary:hover:not(:disabled) { box-shadow: 0 8px 20px rgba(79,70,229,.35); transform: translateY(-1px); }
+    button.primary:disabled { opacity: .6; cursor: not-allowed; }
+    .hint { margin: 14px 0 0; color: var(--muted); font-size: 13px; }
+    .examples { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .examples button {
+      height: auto; padding: 6px 12px; font-size: 13px; border-radius: 999px;
+      background: #f9fafb; color: var(--muted);
+    }
+    .examples button:hover { border-color: var(--accent); color: var(--accent); }
+    .section-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 12px; }
+    .answer { white-space: pre-wrap; line-height: 1.75; font-size: 15px; }
+    .meta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .chip {
+      padding: 4px 10px; border-radius: 8px; font-size: 12px;
+      background: #f3f4f6; color: var(--muted);
+    }
+    .chip.mode { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+    .evidence-item {
+      display: flex; align-items: center; gap: 12px; padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .evidence-item:last-child { border-bottom: none; }
+    .rank {
+      width: 28px; height: 28px; flex: none; border-radius: 8px;
+      background: var(--accent-soft); color: var(--accent);
+      display: grid; place-items: center; font-size: 13px; font-weight: 600;
+    }
+    .ev-body { min-width: 0; flex: 1; }
+    .ev-title { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ev-id { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .ev-score { font-size: 13px; color: var(--accent); font-weight: 600; flex: none; }
+    .latency-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+    .latency-cell { background: #f9fafb; border-radius: 10px; padding: 12px; }
+    .latency-cell .label { font-size: 12px; color: var(--muted); }
+    .latency-cell .value { font-size: 18px; font-weight: 600; margin-top: 4px; }
+    .latency-cell .unit { font-size: 12px; color: var(--muted); font-weight: 400; }
+    .error {
+      background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+      border-radius: 12px; padding: 14px 16px; font-size: 14px; margin-bottom: 20px;
+    }
+    .loading { text-align: center; padding: 40px 0; color: var(--muted); font-size: 14px; }
+    .spinner {
+      width: 28px; height: 28px; margin: 0 auto 12px;
+      border: 3px solid var(--line); border-top-color: var(--accent);
+      border-radius: 50%; animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .hidden { display: none; }
+    footer { text-align: center; color: #9ca3af; font-size: 12px; margin-top: 32px; }
+    @media (max-width: 640px) {
+      .wrap { padding: 28px 14px 60px; }
+      h1 { font-size: 24px; }
+      .card { padding: 18px; }
+      select, button.primary { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="badge">PARENT-CHILD · HYBRID RAG</span>
+      <h1>Apex RAG 智能检索</h1>
+      <p>基于父子分块、混合检索与重排序的信用卡客服问答</p>
+    </header>
+
+    <div class="card">
+      <div class="search-row">
+        <textarea id="query" placeholder="输入你的问题，例如：信用卡年费如何减免？"></textarea>
+        <select id="topk" title="返回结果数量">
+          <option value="3">Top 3</option>
+          <option value="5" selected>Top 5</option>
+          <option value="10">Top 10</option>
+        </select>
+        <button id="searchBtn" class="primary">搜索</button>
+      </div>
+      <div class="hint">试试这些问题：</div>
+      <div class="examples">
+        <button type="button" data-q="信用卡年费如何减免？">信用卡年费如何减免？</button>
+        <button type="button" data-q="逾期还款会产生什么费用？">逾期还款会产生什么费用？</button>
+        <button type="button" data-q="如何申请临时额度？">如何申请临时额度？</button>
+      </div>
+    </div>
+
+    <div id="error" class="error hidden"></div>
+    <div id="loading" class="loading hidden">
+      <div class="spinner"></div>
+      正在检索、重排序并生成答案…
+    </div>
+
+    <div id="results" class="hidden">
+      <div class="card">
+        <div class="section-title">回答</div>
+        <div class="meta-row">
+          <span id="mode" class="chip mode"></span>
+          <span id="latencyTotal" class="chip"></span>
+        </div>
+        <div id="answer" class="answer"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">证据来源</div>
+        <div id="evidence"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">耗时明细（毫秒）</div>
+        <div id="latency" class="latency-grid"></div>
+      </div>
+    </div>
+
+    <footer>Apex RAG Search API · FastAPI + pgvector</footer>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const queryEl = $("query");
+    const topkEl = $("topk");
+    const btn = $("searchBtn");
+    const errorEl = $("error");
+    const loadingEl = $("loading");
+    const resultsEl = $("results");
+
+    function showError(message) {
+      errorEl.textContent = message;
+      errorEl.classList.remove("hidden");
+    }
+
+    function render(data) {
+      $("mode").textContent = data.generation_mode === "deepseek" ? "DeepSeek 生成" : "抽取式回答";
+      const latency = data.latency_ms || {};
+      $("latencyTotal").textContent = `总耗时 ${Number(latency.total || 0).toFixed(1)} ms`;
+      $("answer").textContent = data.answer || "（无答案）";
+
+      const evidenceEl = $("evidence");
+      evidenceEl.replaceChildren();
+      const items = data.evidence || [];
+      if (items.length === 0) {
+        evidenceEl.textContent = "未找到相关证据。";
+      } else {
+        items.forEach((item, index) => {
+          const row = document.createElement("div");
+          row.className = "evidence-item";
+          const rank = document.createElement("div");
+          rank.className = "rank";
+          rank.textContent = index + 1;
+          const body = document.createElement("div");
+          body.className = "ev-body";
+          const title = document.createElement("div");
+          title.className = "ev-title";
+          title.textContent = item.title || "未命名文档";
+          const id = document.createElement("div");
+          id.className = "ev-id";
+          id.textContent = item.doc_id;
+          body.append(title, id);
+          const score = document.createElement("div");
+          score.className = "ev-score";
+          score.textContent = Number(item.score).toFixed(3);
+          row.append(rank, body, score);
+          evidenceEl.append(row);
+        });
+      }
+
+      const latencyEl = $("latency");
+      latencyEl.replaceChildren();
+      const cells = [
+        ["检索", latency.retrieval],
+        ["重排序", latency.rerank],
+        ["生成", latency.generation],
+        ["总计", latency.total],
+      ];
+      cells.forEach(([label, value]) => {
+        const cell = document.createElement("div");
+        cell.className = "latency-cell";
+        const l = document.createElement("div");
+        l.className = "label";
+        l.textContent = label;
+        const v = document.createElement("div");
+        v.className = "value";
+        v.textContent = Number(value || 0).toFixed(1);
+        const u = document.createElement("span");
+        u.className = "unit";
+        u.textContent = " ms";
+        v.append(u);
+        cell.append(l, v);
+        latencyEl.append(cell);
+      });
+    }
+
+    async function search() {
+      const query = queryEl.value.trim();
+      if (!query) {
+        showError("请输入问题。");
+        return;
+      }
+      errorEl.classList.add("hidden");
+      resultsEl.classList.add("hidden");
+      loadingEl.classList.remove("hidden");
+      btn.disabled = true;
+      try {
+        const response = await fetch("/api/v1/search", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ query, top_k: Number(topkEl.value) }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.detail || `请求失败：HTTP ${response.status}`);
+        }
+        render(data);
+        resultsEl.classList.remove("hidden");
+      } catch (err) {
+        showError(`检索失败：${err.message}`);
+      } finally {
+        loadingEl.classList.add("hidden");
+        btn.disabled = false;
+      }
+    }
+
+    btn.addEventListener("click", search);
+    queryEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        search();
+      }
+    });
+    document.querySelectorAll(".examples button").forEach((b) => {
+      b.addEventListener("click", () => {
+        queryEl.value = b.dataset.q;
+        queryEl.focus();
+      });
+    });
+  </script>
+</body>
+</html>

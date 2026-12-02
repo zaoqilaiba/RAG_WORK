@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException, status
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from src.api.schemas import LatencyBreakdown, SearchRequest, SearchResponse
 from src.errors import RAGError
@@ -13,6 +17,8 @@ app = FastAPI(
     version="1.0.0",
     description="Hybrid search and reranking API for the credit-card support copilot.",
 )
+
+WEB_DIR = Path(__file__).parent / "web"
 
 
 @app.get("/healthz")
@@ -60,3 +66,12 @@ async def search(request: SearchRequest) -> SearchResponse:
         generation_mode=result.get("generation_mode", "extractive"),
         latency_ms=latency,
     )
+
+
+@app.get("/", include_in_schema=False)
+async def index() -> FileResponse:
+    """Serve the single-page web UI."""
+    return FileResponse(WEB_DIR / "index.html")
+
+
+app.mount("/assets", StaticFiles(directory=WEB_DIR), name="assets")
