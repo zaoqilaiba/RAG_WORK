@@ -202,7 +202,8 @@ reports/figures/                5 张评估图
 - fixed_window / hierarchical 分块策略对比
 - Baseline vs Enhanced（同 @K 预算，完整排序）
 - 动态断崖截断（可选服务策略，@returned 口径）
-- Recall@K / Precision@K / MRR / nDCG@K / P50-P95 延迟
+- Recall@K / Precision@K / MRR / nDCG@K，以及动态截断下的 Recall/Precision/nDCG@returned
+- P50-P95 延迟
 - LLM-as-a-Judge（Context Relevance / Faithfulness）
 
 调参细节见 `docs/tuning.md`。

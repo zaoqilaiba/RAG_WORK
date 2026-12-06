@@ -23,19 +23,19 @@
 
 ### Serving Policy (both apply same dynamic cliff truncation)
 
-| System | Precision@returned | Recall@returned | Avg Returned | NDCG@5 | NDCG@10 | MRR | Recall@10 |
-|---|---|---|---|---|---|---|---|
-| Baseline (serving) | 0.6867 | 0.9333 | 4.1000 | 0.8965 | 0.9066 | 0.9278 | 0.9333 |
-| Enhanced (serving) | 0.8717 | 0.9111 | 1.6333 | 0.9183 | 0.9183 | 0.9833 | 0.9111 |
+| System | Precision@returned | Recall@returned | NDCG@returned | MRR | Avg Returned |
+|---|---|---|---|---|---|
+| Baseline (serving) | 0.6867 | 0.9333 | 0.9351 | 0.9278 | 4.1000 |
+| Enhanced (serving) | 0.8717 | 0.9111 | 0.9645 | 0.9833 | 1.6333 |
 
-> **服务策略说明**：上线时 Baseline 与 Enhanced **都套用同一动态断崖截断**，平均返回 Baseline 4.10 条 / Enhanced 1.63 条。`Precision@returned`/`Recall@returned` 以实际返回条数为分母，这是"上线用谁"的同口径对等比较。
+> **服务策略说明**：上线时 Baseline 与 Enhanced **都套用同一动态断崖截断**，平均返回 Baseline 4.10 条 / Enhanced 1.63 条。`Precision@returned`/`Recall@returned`/`NDCG@returned` 均以实际返回条数为分母，这是"上线用谁"的同口径对等比较；固定 @5/@10 指标仅在完整排序口径下使用。
 
 ### Latency
 
 | System | Retrieval P50 (ms) | Retrieval P95 (ms) |
 |---|---|---|
-| Baseline | 8.2741 | 33.8936 |
-| Enhanced | 62.5055 | 101.6959 |
+| Baseline | 11.0295 | 22.4197 |
+| Enhanced | 63.5465 | 102.0576 |
 
 
 ## Dynamic Rerank Top-k

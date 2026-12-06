@@ -73,7 +73,8 @@ def write_retrieval_report(data: dict[str, Any], settings: Settings) -> Path:
         f"- Embedding: {settings.embedding_model_path.name}",
         f"- Reranker: {settings.reranker_model_path.name}",
         f"- Reranker normalize: {settings.reranker_normalize}",
-        f"- Dense/Sparse/Fused: {settings.dense_top_k}/{settings.sparse_top_k}/{settings.fused_top_k}",
+        f"- Dense/Sparse/Fused: {settings.dense_top_k}/"
+        f"{settings.sparse_top_k}/{settings.fused_top_k}",
         f"- Dynamic top-k: min={settings.rerank_min_topk}, max={settings.rerank_max_topk}, "
         f"gap_ratio={settings.rerank_gap_ratio}, gap_abs={settings.rerank_gap_abs}",
         "",
@@ -108,20 +109,16 @@ def write_retrieval_report(data: dict[str, Any], settings: Settings) -> Path:
         serving_columns = [
             "Precision@returned",
             "Recall@returned",
-            "Avg Returned",
-            "NDCG@5",
-            "NDCG@10",
+            "NDCG@returned",
             "MRR",
-            "Recall@10",
+            "Avg Returned",
         ]
         serving_keys = [
             "precision@returned",
             "recall@returned",
-            "avg_returned",
-            "ndcg@5",
-            "ndcg@10",
+            "ndcg@returned",
             "mrr",
-            "recall@10",
+            "avg_returned",
         ]
         serving_rows = []
         if baseline_serving:
@@ -143,8 +140,8 @@ def write_retrieval_report(data: dict[str, Any], settings: Settings) -> Path:
                 "> **服务策略说明**：上线时 Baseline 与 Enhanced **都套用同一动态断崖截断**，"
                 f"平均返回 Baseline {baseline_serving.get('avg_returned', 0.0):.2f} 条 / "
                 f"Enhanced {serving.get('avg_returned', 0.0):.2f} 条。"
-                "`Precision@returned`/`Recall@returned` 以实际返回条数为分母，"
-                "这是\"上线用谁\"的同口径对等比较。",
+                "`Precision@returned`/`Recall@returned`/`NDCG@returned` 均以实际返回条数为分母，"
+                "这是\"上线用谁\"的同口径对等比较；固定 @5/@10 指标仅在完整排序口径下使用。",
                 "",
             ]
         )

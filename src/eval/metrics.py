@@ -69,6 +69,15 @@ def ndcg_at_k(retrieved: list[str], relevant: set[str], k: int) -> float:
     return dcg / idcg if idcg > 0 else 0.0
 
 
+def ndcg_at_returned(retrieved: list[str], relevant: set[str]) -> float:
+    """Compute binary nDCG over the actual number of returned results.
+
+    服务口径：K 取实际返回长度，避免用固定 @10 预算惩罚"少而准"的
+    动态截断策略；衡量的是返回列表自身的排序质量。
+    """
+    return ndcg_at_k(retrieved, relevant, len(retrieved))
+
+
 def percentile(values: list[float], fraction: float) -> float:
     """Compute a percentile from millisecond values."""
     if not values:
@@ -101,14 +110,16 @@ def aggregate_results(results: list[EvalResult], k_values: tuple[int, ...] = (5,
 
     # 按"实际返回条数"计算的公平口径（针对动态截断场景）。
     # 分母随每次实际返回长度自适应，避免用固定 K 惩罚"少而准"的系统。
-    precision_ret, recall_ret, returned_counts = [], [], []
+    precision_ret, recall_ret, ndcg_ret, returned_counts = [], [], [], []
     for result in results:
         relevant = set(result.relevant_doc_ids)
         precision_ret.append(precision_at_returned(result.retrieved_doc_ids, relevant))
         recall_ret.append(recall_at_returned(result.retrieved_doc_ids, relevant))
+        ndcg_ret.append(ndcg_at_returned(result.retrieved_doc_ids, relevant))
         returned_counts.append(len(result.retrieved_doc_ids))
     summary["precision@returned"] = float(np.mean(precision_ret))
     summary["recall@returned"] = float(np.mean(recall_ret))
+    summary["ndcg@returned"] = float(np.mean(ndcg_ret))
     summary["avg_returned"] = float(np.mean(returned_counts)) if returned_counts else 0.0
 
     retrieval_latencies = [result.retrieval_latency_ms for result in results]

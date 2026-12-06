@@ -333,9 +333,8 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
     ["动态断崖截断（可选）", "Baseline", "Enhanced"],
     ["Recall@returned", "0.9333", "0.9111"],
     ["Precision@returned", "0.6867", "0.8717"],
-    ["Recall@10", "0.9333", "0.9111"],
+    ["NDCG@returned", "0.9351", "0.9645"],
     ["MRR", "0.9278", "0.9833"],
-    ["NDCG@10", "0.9066", "0.9183"],
     ["平均返回条数", "4.10", "1.63"],
   ];
   const tableData2 = rows2.map((r, i) => r.map((cell, j) => ({
@@ -349,7 +348,7 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
     },
   })));
   s.addTable(tableData2, { x: 0.6, y: 5.05, w: 7.4, h: 2.05, border: { pt: 1, color: C.line }, margin: 0.04 });
-  s.addText("可选配置：两边套用同一动态断崖截断 · 同口径对等比较", { x: 0.6, y: 7.12, w: 7.4, h: 0.22, fontFace: FONT, fontSize: 8.5, color: C.muted, margin: 0 });
+  s.addText("可选配置：两边套用同一动态断崖截断 · 按实际返回条数计算", { x: 0.6, y: 7.12, w: 7.4, h: 0.22, fontFace: FONT, fontSize: 8.5, color: C.muted, margin: 0 });
 
   // right stats：最终采用方案（动态断崖截断，平均 1.63 条）的四项指标
   card(s, 8.35, 1.55, 4.3, 2.6, C.navy);
@@ -362,9 +361,9 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
   s.addText("准确 Precision", { x: 10.55, y: 2.92, w: 2.0, h: 0.35, fontFace: FONT, fontSize: 12, color: C.ice, align: "center", margin: 0 });
   // 下半：MRR / NDCG
   s.addText("0.9833", { x: 8.45, y: 3.32, w: 2.0, h: 0.68, fontFace: FONT, fontSize: 26, bold: true, color: C.white, align: "center", valign: "middle", margin: 0 });
-  s.addText("0.9183", { x: 10.55, y: 3.32, w: 2.0, h: 0.68, fontFace: FONT, fontSize: 26, bold: true, color: C.white, align: "center", valign: "middle", margin: 0 });
+  s.addText("0.9645", { x: 10.55, y: 3.32, w: 2.0, h: 0.68, fontFace: FONT, fontSize: 26, bold: true, color: C.white, align: "center", valign: "middle", margin: 0 });
   s.addText("MRR", { x: 8.45, y: 3.98, w: 2.0, h: 0.3, fontFace: FONT, fontSize: 12, color: C.ice, align: "center", margin: 0 });
-  s.addText("NDCG@10", { x: 10.55, y: 3.98, w: 2.0, h: 0.3, fontFace: FONT, fontSize: 12, color: C.ice, align: "center", margin: 0 });
+  s.addText("NDCG@returned", { x: 10.55, y: 3.98, w: 2.0, h: 0.3, fontFace: FONT, fontSize: 11, color: C.ice, align: "center", margin: 0 });
 
   // 下卡：与基线对比说明
   card(s, 8.35, 4.35, 4.3, 2.6, C.white);
@@ -373,7 +372,7 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
   const cmps = [
     ["准确 Precision", "0.69 → 0.87"],
     ["MRR", "0.9278 → 0.9833"],
-    ["NDCG@10", "0.9066 → 0.9183"],
+    ["NDCG@returned", "0.9351 → 0.9645"],
     ["平均返回条数", "4.10 → 1.63"],
   ];
   cmps.forEach((c, i) => {

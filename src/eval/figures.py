@@ -93,7 +93,7 @@ def fig_serving(d: dict) -> Path:
     bs = d.get("baseline_serving", {})
     es = d.get("enhanced_serving", {})
     metrics = [("recall@returned", "Recall@ret"), ("precision@returned", "Precision@ret"),
-               ("mrr", "MRR"), ("ndcg@10", "NDCG@10")]
+               ("mrr", "MRR"), ("ndcg@returned", "NDCG@ret")]
     labels = [m[1] for m in metrics]
     bvals = [bs.get(m[0], 0) for m in metrics]
     evals = [es.get(m[0], 0) for m in metrics]
