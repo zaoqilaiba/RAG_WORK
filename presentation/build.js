@@ -190,7 +190,7 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
   const steps2 = [
     ["5", "Build Parent-Child", "构建父子分块\nchild 层检索，parent 层还原", C.navy],
     ["6", "Create Index", "HNSW 向量索引\n+ GIN 全文索引", C.teal],
-    ["7", "Report", "导入统计与校验\n结果报告", C.amber],
+    ["7", "Report", "导入统计与校验\n结果（CLI 输出）", C.amber],
   ];
   steps2.forEach((st, i) => {
     const x = 0.65 + i * 4.2;
@@ -253,7 +253,7 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
   const notes = [
     ["两级粒度", "在 child chunk 上检索，命中后还原到原始 doc_id，兼顾精度与完整性"],
     ["双路互补", "Dense 捕获语义，Sparse 保证关键词精确匹配"],
-    ["答案溯源", "每条回答附带 Evidence 文档编号，点击即查，杜绝幻觉"],
+    ["答案溯源", "每条回答附带 Evidence 文档编号，可逐条核对，降低幻觉"],
   ];
   notes.forEach((n, i) => {
     const y = 3.65 + i * 1.03;
@@ -282,7 +282,7 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
   s.addShape(pres.shapes.RECTANGLE, { x: 0.98, y: 3.45, w: 6.7, h: 0.95, fill: { color: "EEF2FF" }, line: { color: C.ice } });
   s.addText("Direct Answer: Fee waivers are restricted...", { x: 1.15, y: 3.6, w: 6.3, h: 0.7, fontFace: FONT, fontSize: 11, color: C.navy, margin: 0 });
   s.addText("中文翻译：费用减免受到限制……", { x: 1.15, y: 4.45, w: 6.3, h: 0.4, fontFace: FONT, fontSize: 10.5, color: C.muted, margin: 0 });
-  s.addText("Evidence  DOC-0031 · DOC-0032 · DOC-0033 · DOC-0034", { x: 1.15, y: 5.25, w: 6.3, h: 0.35, fontFace: FONT, fontSize: 10, color: C.teal, margin: 0 });
+  s.addText("Evidence  DOC-0031", { x: 1.15, y: 5.25, w: 6.3, h: 0.35, fontFace: FONT, fontSize: 10, color: C.teal, margin: 0 });
   // steps
   card(s, 8.3, 1.6, 4.3, 4.95);
   s.addText("使用流程", { x: 8.65, y: 1.9, w: 3.6, h: 0.5, fontFace: FONT, fontSize: 20, bold: true, color: C.navy, margin: 0 });
@@ -296,7 +296,7 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
     s.addText(t, { x: 8.65, y: 2.6 + i * 0.82, w: 3.7, h: 0.65, fontFace: FONT, fontSize: 13, color: C.ink, valign: "middle", margin: 0 });
   });
   s.addShape(pres.shapes.RECTANGLE, { x: 8.65, y: 6.05, w: 3.6, h: 0.03, fill: { color: C.amber }, line: { color: C.amber } });
-  s.addText("支持 Swagger /healthz 健康检查", { x: 8.65, y: 6.15, w: 3.7, h: 0.3, fontFace: FONT, fontSize: 11.5, color: C.ink, margin: 0 });
+  s.addText("Swagger /docs · 健康检查 /healthz", { x: 8.65, y: 6.15, w: 3.7, h: 0.3, fontFace: FONT, fontSize: 11.5, color: C.ink, margin: 0 });
   footer(s, 9);
 }
 
