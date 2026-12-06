@@ -124,9 +124,9 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
   titleBar(s, "01  项目介绍", "项目目标：从知识到可信回答");
   const goals = [
     ["可检索", "文档写入 PostgreSQL + pgvector\n构建可调优 HNSW 向量索引"],
-    ["可融合", "Dense + Sparse 双路召回\nRRF 融合 + Cross-Encoder 重排"],
+    ["可融合", "Dense + Sparse 双路召回\nRRF 融合 + Rerank 重排"],
     ["可量化", "Baseline vs Enhanced 对比\nRecall / MRR / NDCG / 延迟"],
-    ["可交付", "可复现仓库 + 一键脚本\n评测报告 + 架构路线图"],
+    ["可交付", "Docker容器\n可复现仓库 + 一键脚本\n评测报告 + 架构路线图"],
   ];
   goals.forEach((g, i) => {
     const x = 0.65 + (i % 2) * 6.15;
@@ -252,7 +252,7 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
   });
   const notes = [
     ["两级粒度", "在 child chunk 上检索，命中后还原到原始 doc_id，兼顾精度与完整性"],
-    ["双路互补", "Dense 捕获语义，Sparse 保证关键词精确匹配；OR 语义提升召回"],
+    ["双路互补", "Dense 捕获语义，Sparse 保证关键词精确匹配"],
     ["答案溯源", "每条回答附带 Evidence 文档编号，点击即查，杜绝幻觉"],
   ];
   notes.forEach((n, i) => {
@@ -415,7 +415,7 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
   const steps = [
     ["现象", "知识库为英文，中文提问「临时额度」直接检索 → 召回到「临时入账」文档", C.red],
     ["定位", "中文 query 对英文语料语义偏移；直译缺 increase，tsquery AND 零命中", C.amber],
-    ["修复", "检索前用 DeepSeek 将中文翻译为英文 + OR 稀疏检索 + 多语言 reranker", C.teal],
+    ["修复", "检索前用 DeepSeek 将中文翻译为英文 + OR 稀疏检索", C.teal],
     ["结果", "逾期费 / 年费 / 提额三类问题召回全部正确，中英文提问均可命中", C.navy],
   ];
   steps.forEach((st, i) => {
@@ -457,7 +457,7 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
   const steps = [
     ["现象", "固定返回 Top-10 给坐席，混入大量无关证据：精确率仅 0.14，稀释 LLM 上下文", C.red],
     ["思路", "按重排分数的「断崖」自适应决定返回条数：分数骤降处即相关性边界", C.amber],
-    ["做法", "在 min=3~10 之间扫描相邻分数落差，用 gap_abs/gap_ratio 阈值确定截断点（离线扫描 130+ 组调参）", C.teal],
+    ["做法", "在 min=1~10 之间扫描相邻分数落差，用 gap_abs/gap_ratio 阈值确定截断点", C.teal],
     ["结果", "平均只返回 1.63 条，Precision@returned 0.14 → 0.87（6 倍），MRR 0.98 保持领先", C.navy],
   ];
   steps.forEach((st, i) => {
@@ -479,7 +479,7 @@ function stat(slide, x, y, w, value, label, color = C.navy) {
     ["现象", "Recall / MRR 只评检索，测不出答案是否忠实、有无幻觉", C.red],
     ["定位", "人工评估慢且不可扩展，传统指标无法覆盖生成质量", C.amber],
     ["修复", "用 DeepSeek 当评委，逐条评估上下文相关性与回答忠实度（0-5 分）", C.teal],
-    ["结果", "Context Relevance 0.9467、Faithfulness 1.0（零幻觉），30 条全评", C.navy],
+    ["结果", "Context Relevance 0.9867、Faithfulness 1.0（零幻觉），30 条全评", C.navy],
   ];
   steps.forEach((st, i) => {
     const y = 1.6 + i * 1.18;
