@@ -35,6 +35,234 @@ def _metric_table(
     return lines
 
 
+def write_retrieval_report(data: dict[str, Any], settings: Settings) -> Path:
+    """Write retrieval-only metrics and report without generation/judge artifacts."""
+    results_dir = Path(settings.results_dir)
+    results_dir.mkdir(parents=True, exist_ok=True)
+
+    metrics_path = results_dir / "retrieval_metrics.json"
+    metrics_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+    baseline = data.get("baseline", {})
+    enhanced = data.get("enhanced", {})
+    core_columns = [
+        "Recall@5",
+        "Precision@5",
+        "NDCG@5",
+        "Recall@10",
+        "Precision@10",
+        "NDCG@10",
+        "MRR",
+    ]
+    core_keys = [
+        "recall@5",
+        "precision@5",
+        "ndcg@5",
+        "recall@10",
+        "precision@10",
+        "ndcg@10",
+        "mrr",
+    ]
+    lines = [
+        "# Retrieval-only Evaluation Results",
+        "",
+        "## Setup",
+        "",
+        f"- Query count: {data.get('query_count', 0)}",
+        f"- Mode: {data.get('generation_mode', 'retrieval-only')}",
+        f"- Embedding: {settings.embedding_model_path.name}",
+        f"- Reranker: {settings.reranker_model_path.name}",
+        f"- Reranker normalize: {settings.reranker_normalize}",
+        f"- Dense/Sparse/Fused: {settings.dense_top_k}/{settings.sparse_top_k}/{settings.fused_top_k}",
+        f"- Dynamic top-k: min={settings.rerank_min_topk}, max={settings.rerank_max_topk}, "
+        f"gap_ratio={settings.rerank_gap_ratio}, gap_abs={settings.rerank_gap_abs}",
+        "",
+        "## Retrieval Quality",
+        "",
+    ]
+    lines.extend(
+        _metric_table(
+            "Core Metrics",
+            core_columns,
+            [
+                ("Baseline", [baseline.get(key, 0.0) for key in core_keys]),
+                ("Enhanced", [enhanced.get(key, 0.0) for key in core_keys]),
+            ],
+        )
+    )
+
+    # 公平口径说明：Core Metrics 里的 Enhanced 已保留完整重排排序（不截断），
+    # 因此 @5/@10 与 Baseline 在同一预算下直接可比。
+    lines.extend(
+        [
+            "> **评测口径**：Core Metrics 中 Enhanced 使用**完整重排排序（不截断）**，"
+            "与 Baseline 在相同 @K 预算下直接可比，这是检索能力的公平对比。",
+            "",
+        ]
+    )
+
+    # 服务策略：两边都套用同一动态断崖截断，做上线时的同口径对等比较。
+    serving = data.get("enhanced_serving", {})
+    baseline_serving = data.get("baseline_serving", {})
+    if serving:
+        serving_columns = [
+            "Precision@returned",
+            "Recall@returned",
+            "Avg Returned",
+            "NDCG@5",
+            "NDCG@10",
+            "MRR",
+            "Recall@10",
+        ]
+        serving_keys = [
+            "precision@returned",
+            "recall@returned",
+            "avg_returned",
+            "ndcg@5",
+            "ndcg@10",
+            "mrr",
+            "recall@10",
+        ]
+        serving_rows = []
+        if baseline_serving:
+            serving_rows.append(
+                ("Baseline (serving)", [baseline_serving.get(k, 0.0) for k in serving_keys])
+            )
+        serving_rows.append(
+            ("Enhanced (serving)", [serving.get(k, 0.0) for k in serving_keys])
+        )
+        lines.extend(
+            _metric_table(
+                "Serving Policy (both apply same dynamic cliff truncation)",
+                serving_columns,
+                serving_rows,
+            )
+        )
+        lines.extend(
+            [
+                "> **服务策略说明**：上线时 Baseline 与 Enhanced **都套用同一动态断崖截断**，"
+                f"平均返回 Baseline {baseline_serving.get('avg_returned', 0.0):.2f} 条 / "
+                f"Enhanced {serving.get('avg_returned', 0.0):.2f} 条。"
+                "`Precision@returned`/`Recall@returned` 以实际返回条数为分母，"
+                "这是\"上线用谁\"的同口径对等比较。",
+                "",
+            ]
+        )
+    lines.extend(
+        _metric_table(
+            "Latency",
+            ["Retrieval P50 (ms)", "Retrieval P95 (ms)"],
+            [
+                (
+                    "Baseline",
+                    [
+                        baseline.get("retrieval_p50_ms", 0.0),
+                        baseline.get("retrieval_p95_ms", 0.0),
+                    ],
+                ),
+                (
+                    "Enhanced",
+                    [
+                        enhanced.get("retrieval_p50_ms", 0.0),
+                        enhanced.get("retrieval_p95_ms", 0.0),
+                    ],
+                ),
+            ],
+        )
+    )
+
+    dynamic = data.get("rerank_dynamic_topk", {})
+    lines.extend(
+        [
+            "",
+            "## Dynamic Rerank Top-k",
+            "",
+            f"- Average kept top-k: {dynamic.get('avg_topk', 0.0)}",
+            f"- Cliff triggered queries: {dynamic.get('cliff_triggered', 0)}",
+            "",
+            "| Query ID | Kept top-k | Triggered | Cut rank | Gap abs | Gap ratio |",
+            "|---|---:|---|---:|---:|---:|",
+        ]
+    )
+    for item in dynamic.get("per_query", []):
+        gap = item.get("rerank_gap", {})
+        lines.append(
+            f"| {item.get('query_id', '')} | {item.get('rerank_topk', 0)} | "
+            f"{str(gap.get('triggered', False)).lower()} | {gap.get('cut_rank', 0)} | "
+            f"{gap.get('gap_abs', 0.0)} | {gap.get('gap_ratio', 0.0)} |"
+        )
+
+    if data.get("tuning"):
+        tuning_rows = [
+            (
+                f"ef_search={ef}",
+                [values[key] for key in ("recall@10", "ndcg@10")],
+            )
+            for ef, values in sorted(
+                data["tuning"].items(), key=lambda item: int(item[0])
+            )
+        ]
+        lines.extend(
+            _metric_table(
+                "HNSW ef_search Tuning",
+                ["Recall@10", "NDCG@10"],
+                tuning_rows,
+            )
+        )
+
+    if data.get("chunking"):
+        lines.extend(
+            _metric_table(
+                "Chunking Strategy Comparison",
+                ["Recall@10", "Precision@10", "MRR", "NDCG@10"],
+                [
+                    (
+                        name,
+                        [values[key] for key in ("recall@10", "precision@10", "mrr", "ndcg@10")],
+                    )
+                    for name, values in data["chunking"].items()
+                ],
+            )
+        )
+
+    if data.get("parent_child"):
+        lines.extend(
+            _metric_table(
+                "Parent-child Chunking Comparison",
+                ["Recall@10", "Precision@10", "MRR", "NDCG@10"],
+                [
+                    (
+                        name,
+                        [values[key] for key in ("recall@10", "precision@10", "mrr", "ndcg@10")],
+                    )
+                    for name, values in data["parent_child"].items()
+                ],
+            )
+        )
+
+    lines.extend(
+        [
+            "",
+            "## Visualization",
+            "",
+            "![Retrieval Quality](figures/baseline_vs_enhanced.png)",
+            "",
+            "![Serving Policy](figures/serving_policy.png)",
+            "",
+            "![HNSW ef_search Tuning](figures/hnsw_ef_search_tuning.png)",
+            "",
+            "![Chunking Strategy Comparison](figures/chunking_comparison.png)",
+            "",
+            "![Latency](figures/latency_comparison.png)",
+            "",
+        ]
+    )
+
+    report_path = results_dir / "retrieval_results.md"
+    report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return report_path
+
+
 def write_report(data: dict[str, Any], settings: Settings) -> Path:
     """Write results.md, metrics.json and a comparison figure."""
     results_dir = Path(settings.results_dir)

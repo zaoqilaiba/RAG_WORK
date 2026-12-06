@@ -49,6 +49,30 @@ def build_retrieval_graph():
 RETRIEVAL_GRAPH = build_retrieval_graph()
 
 
+def build_retrieval_only_graph():
+    """Build a retrieval-only workflow with no translate/generate nodes."""
+    workflow = StateGraph(RetrievalState)
+    workflow.add_node("embed_query", embed_query)
+    workflow.add_node("child_dense_retrieve", child_dense_retrieve)
+    workflow.add_node("child_sparse_retrieve", child_sparse_retrieve)
+    workflow.add_node("child_rrf_fuse", child_rrf_fuse)
+    workflow.add_node("child_rerank", child_rerank)
+    workflow.add_node("parent_expand", parent_expand)
+
+    workflow.set_entry_point("embed_query")
+    workflow.add_edge("embed_query", "child_dense_retrieve")
+    workflow.add_edge("embed_query", "child_sparse_retrieve")
+    workflow.add_edge("child_dense_retrieve", "child_rrf_fuse")
+    workflow.add_edge("child_sparse_retrieve", "child_rrf_fuse")
+    workflow.add_edge("child_rrf_fuse", "child_rerank")
+    workflow.add_edge("child_rerank", "parent_expand")
+    workflow.add_edge("parent_expand", END)
+    return workflow.compile()
+
+
+RETRIEVAL_ONLY_GRAPH = build_retrieval_only_graph()
+
+
 async def run_retrieval(
     query: str,
     top_k: int | None = None,
@@ -62,6 +86,32 @@ async def run_retrieval(
             "query": query,
             "top_k": effective_top_k,
             "ef_search": ef_search,
+            "errors": [],
+            "latency_ms": {},
+        }
+    )
+
+
+async def run_retrieval_only(
+    query: str,
+    top_k: int | None = None,
+    ef_search: int | None = None,
+    truncate: bool = True,
+) -> dict:
+    """Execute retrieval-only workflow without translation or answer generation.
+
+    truncate=True  : 应用动态断崖截断（上线服务策略，用于演示/API）。
+    truncate=False : 保留完整重排排序（评测用），使 @K 指标在相同预算下可比。
+    """
+    settings = get_settings()
+    effective_top_k = min(top_k or settings.final_top_k, settings.final_top_k)
+    return await RETRIEVAL_ONLY_GRAPH.ainvoke(
+        {
+            "query": query,
+            "retrieval_query": query,
+            "top_k": effective_top_k,
+            "ef_search": ef_search,
+            "truncate": truncate,
             "errors": [],
             "latency_ms": {},
         }

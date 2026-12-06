@@ -145,7 +145,7 @@ embed_query -> dense_retrieve -> sparse_retrieve -> rrf_fuse -> rerank -> build_
 | 数据库驱动 | asyncpg |
 | 数据库 | PostgreSQL 16 + pgvector |
 | Embedding | `BAAI/bge-large-en-v1.5`，1024 维 |
-| Reranker | 本地 `BAAI/bge-reranker-large` |
+| Reranker | 本地 `BAAI/bge-reranker-v2-m3` |
 | 模型运行时 | sentence-transformers + FlagEmbedding |
 | 配置 | pydantic-settings |
 | 测试 | pytest |
@@ -164,7 +164,7 @@ D:/study/model/ai_models/embedding/BAAI/bge-large-en-v1.5
 - Reranker 使用已有本地路径：
 
 ```text
-D:/study/model/ai_models/rerank/BAAI/bge-reranker-large
+D:/study/model/ai_models/rerank/BAAI/bge-reranker-v2-m3
 ```
 
 - 优先使用 CUDA `fp16` 推理，失败时回退 CPU。

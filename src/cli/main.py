@@ -12,7 +12,7 @@ import uvicorn
 from src.config import get_settings
 from src.db.base import init_db, session_scope
 from src.db.repository import ensure_indexes
-from src.eval.runner import run_evaluation
+from src.eval.runner import run_evaluation, run_retrieval_evaluation
 from src.ingestion.graph import run_ingestion
 
 
@@ -50,6 +50,18 @@ async def _eval() -> None:
     print(f"Evaluation complete: {data['query_count']} queries")
 
 
+async def _eval_retrieval() -> None:
+    """Run retrieval-only evaluation suite."""
+    data = await run_retrieval_evaluation()
+    dynamic = data.get("rerank_dynamic_topk", {})
+    print(f"Retrieval evaluation complete: {data['query_count']} queries")
+    print(
+        "Dynamic top-k: "
+        f"avg={dynamic.get('avg_topk', 0.0)}, "
+        f"cliff_queries={dynamic.get('cliff_triggered', 0)}"
+    )
+
+
 def _api() -> None:
     """Start the FastAPI application."""
     uvicorn.run("src.api.app:app", host="127.0.0.1", port=8000, reload=False)
@@ -74,7 +86,17 @@ def main() -> None:
         "command",
         nargs="?",
         default="all",
-        choices=["setup", "db-up", "db-down", "ingest", "index", "eval", "api", "all"],
+        choices=[
+            "setup",
+            "db-up",
+            "db-down",
+            "ingest",
+            "index",
+            "eval",
+            "eval-retrieval",
+            "api",
+            "all",
+        ],
     )
     args = parser.parse_args()
 
@@ -85,6 +107,7 @@ def main() -> None:
         "ingest": lambda: asyncio.run(_ingest()),
         "index": lambda: asyncio.run(_index()),
         "eval": lambda: asyncio.run(_eval()),
+        "eval-retrieval": lambda: asyncio.run(_eval_retrieval()),
         "api": _api,
         "all": _all,
     }

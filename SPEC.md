@@ -19,7 +19,7 @@
 | Sparse Retrieval | 使用 PostgreSQL `tsvector` 与 `plainto_tsquery` 做全文检索 |
 | Hybrid Search | Dense Retrieval + Sparse Retrieval 两路召回 |
 | RRF | Reciprocal Rank Fusion，倒数排名融合 |
-| Rerank | 使用 bge-reranker-large 对融合后的候选做二次排序 |
+| Rerank | 使用 bge-reranker-v2-m3 对融合后的候选做二次排序 |
 | Graph | LangGraph 状态图工作流 |
 | Source Doc | `kb_documents.json` 中的原始 150 条文档，是评测标签的权威单元 |
 
@@ -31,7 +31,7 @@
 - `data/eval_queries.json`
 - 本地模型目录：
   - `D:/study/model/ai_models/embedding/BAAI/bge-large-en-v1.5`
-  - `D:/study/model/ai_models/rerank/BAAI/bge-reranker-large`
+  - `D:/study/model/ai_models/rerank/BAAI/bge-reranker-v2-m3`
 
 ### 3.2 输出
 
@@ -117,18 +117,23 @@ pandas
 | `RESULTS_DIR` | Path | `reports` | 报告目录 |
 | `FIGURES_DIR` | Path | `reports/figures` | 图表目录 |
 | `EMBEDDING_MODEL_PATH` | Path | `D:/study/model/ai_models/embedding/BAAI/bge-large-en-v1.5` | Embedding 模型 |
-| `RERANKER_MODEL_PATH` | Path | `D:/study/model/ai_models/rerank/BAAI/bge-reranker-large` | Reranker 模型 |
+| `RERANKER_MODEL_PATH` | Path | `D:/study/model/ai_models/rerank/BAAI/bge-reranker-v2-m3` | Reranker 模型 |
 | `EMBEDDING_DEVICE` | str | `auto` | `auto` / `cuda` / `cpu` |
 | `RERANKER_DEVICE` | str | `auto` | `auto` / `cuda` / `cpu` |
+| `RERANKER_NORMALIZE` | bool | `true` | 是否对 reranker 分数做 Sigmoid 归一化 |
 | `USE_FP16` | bool | `true` | CUDA 下启用 fp16 |
 | `EMBEDDING_BATCH_SIZE` | int | `16` | Embedding 批大小 |
 | `RERANK_BATCH_SIZE` | int | `16` | Rerank 批大小 |
 | `MAX_SEQ_LENGTH` | int | `512` | 最大 token 长度 |
 | `DENSE_TOP_K` | int | `50` | Dense 召回数 |
 | `SPARSE_TOP_K` | int | `50` | Sparse 召回数 |
-| `FUSED_TOP_K` | int | `30` | RRF 后交给 reranker 的数量 |
+| `FUSED_TOP_K` | int | `15` | RRF 后交给 reranker 的数量 |
 | `FINAL_TOP_K` | int | `10` | 最终输出数量 |
 | `RRF_K` | int | `60` | RRF 平滑常数 |
+| `RERANK_MAX_TOPK` | int | `10` | 动态断崖最多保留数量 |
+| `RERANK_MIN_TOPK` | int | `3` | 动态断崖最少保留数量 |
+| `RERANK_GAP_RATIO` | float | `0.2` | 相邻分数相对下降阈值 |
+| `RERANK_GAP_ABS` | float | `0.2` | 相邻分数绝对下降阈值 |
 | `HNSW_M` | int | `16` | HNSW m |
 | `HNSW_EF_CONSTRUCTION` | int | `64` | HNSW ef_construction |
 | `EF_SEARCH_VALUES` | list[int] | `[40, 80, 120]` | ef_search 扫描值 |
@@ -339,9 +344,13 @@ score(d) = Σ over channels 1 / (RRF_K + rank_channel(d))
 ### 9.6 Rerank 算法
 
 - 输入：`query` 与候选 `title + content`。
-- 模型：`bge-reranker-large`。
-- 输出：单标量相关性分数。
-- 排序后取 `FINAL_TOP_K=10`。
+- 模型：`bge-reranker-v2-m3`。
+- 输出：Sigmoid 归一化到 `[0, 1]` 的单标量相关性分数。
+- 排序后在 `RERANK_MIN_TOPK` 与 `RERANK_MAX_TOPK` 之间扫描断崖：
+  - 绝对下降：`score[i-1] - score[i] >= RERANK_GAP_ABS`；
+  - 相对下降：`(score[i-1] - score[i]) / score[i-1] >= RERANK_GAP_RATIO`；
+  - 任一条件触发即在该位置截断；未触发则保留到 `RERANK_MAX_TOPK`。
+- parent expand 后仍按 `FINAL_TOP_K=10` 输出原始文档级候选。
 
 ### 9.7 答案构建
 
@@ -631,7 +640,7 @@ ruff check src tests
 4. Hybrid Search 是 dense + tsvector 两路。
 5. 不使用 BGE-M3。
 6. Embedding 使用 `bge-large-en-v1.5`。
-7. Reranker 使用本地 `bge-reranker-large`。
+7. Reranker 使用本地 `bge-reranker-v2-m3`。
 8. 检索阶段不使用外部 API Key；DeepSeek 生成需要 `DEEPSEEK_API_KEY`，缺失时回退抽取式。
 9. 不启用 LangGraph checkpointer。
 10. 评测放在 graph 外。

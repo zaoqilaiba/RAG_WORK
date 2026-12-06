@@ -43,11 +43,12 @@ class Settings(BaseSettings):
         alias="EMBEDDING_MODEL_PATH",
     )
     reranker_model_path: Path = Field(
-        default=Path("D:/study/model/ai_models/rerank/BAAI/bge-reranker-large"),
+        default=Path("D:/study/model/ai_models/rerank/BAAI/bge-reranker-v2-m3"),
         alias="RERANKER_MODEL_PATH",
     )
     embedding_device: str = Field(default="auto", alias="EMBEDDING_DEVICE")
     reranker_device: str = Field(default="auto", alias="RERANKER_DEVICE")
+    reranker_normalize: bool = Field(default=True, alias="RERANKER_NORMALIZE")
     use_fp16: bool = Field(default=True, alias="USE_FP16")
     embedding_batch_size: int = Field(default=16, alias="EMBEDDING_BATCH_SIZE")
     rerank_batch_size: int = Field(default=16, alias="RERANK_BATCH_SIZE")
@@ -55,9 +56,14 @@ class Settings(BaseSettings):
 
     dense_top_k: int = Field(default=50, alias="DENSE_TOP_K")
     sparse_top_k: int = Field(default=50, alias="SPARSE_TOP_K")
-    fused_top_k: int = Field(default=30, alias="FUSED_TOP_K")
+    fused_top_k: int = Field(default=15, alias="FUSED_TOP_K")
     final_top_k: int = Field(default=10, alias="FINAL_TOP_K")
     rrf_k: int = Field(default=60, alias="RRF_K")
+
+    rerank_max_topk: int = Field(default=10, alias="RERANK_MAX_TOPK")
+    rerank_min_topk: int = Field(default=1, alias="RERANK_MIN_TOPK")
+    rerank_gap_ratio: float = Field(default=0.2, alias="RERANK_GAP_RATIO")
+    rerank_gap_abs: float = Field(default=0.05, alias="RERANK_GAP_ABS")
 
     hnsw_m: int = Field(default=16, alias="HNSW_M")
     hnsw_ef_construction: int = Field(default=64, alias="HNSW_EF_CONSTRUCTION")
@@ -103,6 +109,8 @@ class Settings(BaseSettings):
         "fused_top_k",
         "final_top_k",
         "rrf_k",
+        "rerank_max_topk",
+        "rerank_min_topk",
         "embedding_batch_size",
         "rerank_batch_size",
         "max_seq_length",
@@ -137,6 +145,18 @@ class Settings(BaseSettings):
             raise ValueError(msg)
         if not (self.fused_top_k >= self.final_top_k):
             msg = "FUSED_TOP_K must be greater than or equal to FINAL_TOP_K"
+            raise ValueError(msg)
+        if not (self.rerank_max_topk >= self.rerank_min_topk):
+            msg = "RERANK_MAX_TOPK must be greater than or equal to RERANK_MIN_TOPK"
+            raise ValueError(msg)
+        if not (self.fused_top_k >= self.rerank_max_topk):
+            msg = "FUSED_TOP_K must be greater than or equal to RERANK_MAX_TOPK"
+            raise ValueError(msg)
+        if not (0.0 <= self.rerank_gap_ratio <= 1.0):
+            msg = "RERANK_GAP_RATIO must be between 0 and 1"
+            raise ValueError(msg)
+        if self.rerank_gap_abs < 0.0:
+            msg = "RERANK_GAP_ABS must be non-negative"
             raise ValueError(msg)
         return self
 

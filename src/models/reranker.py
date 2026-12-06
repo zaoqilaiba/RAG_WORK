@@ -29,6 +29,7 @@ class RerankerModel:
             self._model = FlagReranker(
                 str(self.settings.reranker_model_path),
                 use_fp16=self.settings.use_fp16 and self.device == "cuda",
+                normalize=self.settings.reranker_normalize,
             )
         except Exception as exc:
             msg = f"Failed to load reranker model: {exc}"

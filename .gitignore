@@ -36,3 +36,14 @@ Thumbs.db
 /kb_documents.json
 /eval_queries.json
 /AI Engineer 技术评估.pdf
+
+# Node (used only to build the PPT)
+node_modules/
+package-lock.json
+
+# Temp editor hooks
+Typora_Hook_Log.txt
+
+# PPT backup / Office lock files
+*.bak.pptx
+~$*

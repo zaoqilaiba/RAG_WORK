@@ -25,6 +25,30 @@ def precision_at_k(retrieved: list[str], relevant: set[str], k: int) -> float:
     return len(hits) / k
 
 
+def precision_at_returned(retrieved: list[str], relevant: set[str]) -> float:
+    """Compute precision over the actual number of returned results.
+
+    公平精确率：分母用"实际返回条数"而不是固定 K。
+    当系统因动态截断只返回少量结果时，用固定 K 做分母会不公平地拉低分数。
+    """
+    if not retrieved:
+        return 0.0
+    hits = set(retrieved) & relevant
+    return len(hits) / len(retrieved)
+
+
+def recall_at_returned(retrieved: list[str], relevant: set[str]) -> float:
+    """Compute recall over the actual returned results.
+
+    如实召回率：在"系统实际返回的那批结果"里，覆盖了多少相关文档。
+    与固定 Recall@K 区别在于 K 取实际返回长度，随动态截断自适应。
+    """
+    if not relevant:
+        return 0.0
+    hits = set(retrieved) & relevant
+    return len(hits) / len(relevant)
+
+
 def reciprocal_rank(retrieved: list[str], relevant: set[str]) -> float:
     """Compute reciprocal rank of the first relevant result."""
     for rank, doc_id in enumerate(retrieved, start=1):
@@ -74,6 +98,19 @@ def aggregate_results(results: list[EvalResult], k_values: tuple[int, ...] = (5,
             ]
         )
     )
+
+    # 按"实际返回条数"计算的公平口径（针对动态截断场景）。
+    # 分母随每次实际返回长度自适应，避免用固定 K 惩罚"少而准"的系统。
+    precision_ret, recall_ret, returned_counts = [], [], []
+    for result in results:
+        relevant = set(result.relevant_doc_ids)
+        precision_ret.append(precision_at_returned(result.retrieved_doc_ids, relevant))
+        recall_ret.append(recall_at_returned(result.retrieved_doc_ids, relevant))
+        returned_counts.append(len(result.retrieved_doc_ids))
+    summary["precision@returned"] = float(np.mean(precision_ret))
+    summary["recall@returned"] = float(np.mean(recall_ret))
+    summary["avg_returned"] = float(np.mean(returned_counts)) if returned_counts else 0.0
+
     retrieval_latencies = [result.retrieval_latency_ms for result in results]
     end_to_end = [result.end_to_end_latency_ms for result in results]
     summary["retrieval_p50_ms"] = percentile(retrieval_latencies, 0.50)

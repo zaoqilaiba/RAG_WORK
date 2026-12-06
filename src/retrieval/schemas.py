@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Any, Literal, TypedDict
 
 from pydantic import BaseModel, Field
 
@@ -62,6 +62,9 @@ class RetrievalState(TypedDict, total=False):
     fused_candidates: list[Candidate]
     fused_children: list[Candidate]
     reranked_children: list[Candidate]
+    rerank_topk: int
+    rerank_gap: dict[str, Any]
+    truncate: bool
     reranked_candidates: list[Candidate]
     llm_answer: str
     generation_mode: Literal["deepseek", "extractive"]

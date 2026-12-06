@@ -27,12 +27,14 @@ from src.eval.chunking import (
 )
 from src.eval.judge import run_llm_judge
 from src.eval.metrics import aggregate_results
-from src.eval.report import write_report
+from src.eval.figures import generate_all as generate_all_figures
+from src.eval.report import write_report, write_retrieval_report
 from src.eval.schemas import EvalQuery, EvalResult
 from src.models.embedding import get_embedding_model
 from src.models.reranker import get_reranker_model
 from src.retrieval.fusion import reciprocal_rank_fusion
-from src.retrieval.graph import run_retrieval
+from src.retrieval.graph import run_retrieval, run_retrieval_only
+from src.retrieval.nodes import _dynamic_rerank_topk
 from src.retrieval.schemas import Candidate
 
 
@@ -49,8 +51,13 @@ def _load_json(path: Path) -> list[dict[str, Any]]:
 async def run_baseline(
     queries: list[EvalQuery],
     ef_search: int | None = None,
+    apply_cliff: bool = False,
 ) -> list[EvalResult]:
-    """Run dense-only baseline retrieval."""
+    """Run dense-only baseline retrieval.
+
+    apply_cliff=True 时对 dense 候选套用与 Enhanced 相同的动态断崖截断策略，
+    以便在"上线服务策略"层面做同口径对等比较（@returned）。
+    """
     settings = get_settings()
     effective_ef = ef_search or max(settings.ef_search_values)
     embeddings = get_embedding_model().encode([query.query for query in queries])
@@ -66,14 +73,22 @@ async def run_baseline(
                 ef_search=effective_ef,
             )
         latency = (time.perf_counter() - started) * 1000
+        doc_ids = [hit["doc_id"] for hit in hits]
+        metadata: dict[str, Any] = {"ef_search": effective_ef}
+        if apply_cliff and hits:
+            # dense 分数为 1-余弦距离，∈[0,1]，与 reranker 归一分数量纲一致，可复用断崖。
+            scores = [float(hit.get("score", 0.0)) for hit in hits]
+            keep, _ = _dynamic_rerank_topk(scores, settings)
+            doc_ids = doc_ids[:keep]
+            metadata["cliff_kept"] = keep
         results.append(
             EvalResult(
                 query_id=query.query_id,
-                retrieved_doc_ids=[hit["doc_id"] for hit in hits],
+                retrieved_doc_ids=doc_ids,
                 relevant_doc_ids=query.relevant_doc_ids,
                 retrieval_latency_ms=latency,
                 end_to_end_latency_ms=latency,
-                metadata={"ef_search": effective_ef},
+                metadata=metadata,
             )
         )
     return results
@@ -91,7 +106,6 @@ async def run_enhanced(queries: list[EvalQuery]) -> list[EvalResult]:
                 "child_dense_retrieve",
                 "child_sparse_retrieve",
                 "child_fusion",
-                "parent_expand",
             )
         )
         results.append(
@@ -104,6 +118,56 @@ async def run_enhanced(queries: list[EvalQuery]) -> list[EvalResult]:
                 metadata={
                     "answer": state.get("answer", ""),
                     "generation_mode": state.get("generation_mode", "extractive"),
+                    "rerank_topk": state.get("rerank_topk", 0),
+                    "rerank_gap": state.get("rerank_gap", {}),
+                    "retrieved_child_count": len(state.get("reranked_children", [])),
+                    "contexts": [
+                        candidate.content
+                        for candidate in state.get("reranked_candidates", [])
+                    ],
+                },
+            )
+        )
+    return results
+
+
+async def run_enhanced_retrieval_only(
+    queries: list[EvalQuery],
+    truncate: bool = False,
+) -> list[EvalResult]:
+    """Run hybrid + rerank retrieval with no LLM translation or generation.
+
+    truncate=False（默认，评测用）：保留完整重排排序，@K 指标在相同预算下可比。
+    truncate=True（服务策略用）：应用动态断崖截断，衡量上线时实际返回的精度。
+    """
+    results: list[EvalResult] = []
+    for query in queries:
+        state = await run_retrieval_only(query.query, top_k=10, truncate=truncate)
+        latency = dict(state.get("latency_ms", {}))
+        retrieval_latency = sum(
+            latency.get(key, 0.0)
+            for key in (
+                "child_dense_retrieve",
+                "child_sparse_retrieve",
+                "child_fusion",
+            )
+        )
+        results.append(
+            EvalResult(
+                query_id=query.query_id,
+                retrieved_doc_ids=[
+                    item.doc_id for item in state.get("reranked_candidates", [])
+                ],
+                relevant_doc_ids=query.relevant_doc_ids,
+                retrieval_latency_ms=retrieval_latency,
+                end_to_end_latency_ms=retrieval_latency,
+                metadata={
+                    "retrieval_only": True,
+                    "truncated": truncate,
+                    "rerank_topk": state.get("rerank_topk", 0),
+                    "rerank_gap": state.get("rerank_gap", {}),
+                    "rerank_latency_ms": latency.get("child_rerank", 0.0),
+                    "retrieved_child_count": len(state.get("reranked_children", [])),
                     "contexts": [
                         candidate.content
                         for candidate in state.get("reranked_candidates", [])
@@ -413,6 +477,77 @@ async def run_parent_child_comparison(queries: list[EvalQuery]) -> dict[str, dic
             "retrieval_p95_ms": summary["retrieval_p95_ms"],
         }
     return comparison
+
+
+async def run_retrieval_evaluation() -> dict[str, Any]:
+    """Run retrieval-only evaluation suite without any LLM API calls."""
+    settings = get_settings()
+    await init_db()
+    async with session_scope() as session:
+        await ensure_indexes(session, settings)
+
+    queries = [
+        EvalQuery.model_validate(raw)
+        for raw in _load_json(settings.eval_queries_file)
+    ]
+    baseline_results = await run_baseline(queries)
+    # 1) 公平评测：保留完整重排排序，@K 与 baseline 同一预算可比。
+    enhanced_results = await run_enhanced_retrieval_only(queries, truncate=False)
+    # 2) 服务策略：两边都套用同一动态断崖截断，做上线时的同口径对等比较。
+    baseline_serving = await run_baseline(queries, apply_cliff=True)
+    enhanced_serving = await run_enhanced_retrieval_only(queries, truncate=True)
+    data = {
+        "baseline": aggregate_results(baseline_results),
+        "enhanced": aggregate_results(enhanced_results),
+        "baseline_serving": aggregate_results(baseline_serving),
+        "enhanced_serving": aggregate_results(enhanced_serving),
+        "tuning": await run_tuning(queries),
+        "chunking": await run_chunking_comparison(queries),
+        "parent_child": await run_parent_child_comparison(queries),
+        "generation_mode": "retrieval-only",
+        "query_count": len(queries),
+        "rerank_config": {
+            "model": settings.reranker_model_path.name,
+            "normalize": settings.reranker_normalize,
+            "dense_top_k": settings.dense_top_k,
+            "sparse_top_k": settings.sparse_top_k,
+            "fused_top_k": settings.fused_top_k,
+            "rerank_max_topk": settings.rerank_max_topk,
+            "rerank_min_topk": settings.rerank_min_topk,
+            "rerank_gap_ratio": settings.rerank_gap_ratio,
+            "rerank_gap_abs": settings.rerank_gap_abs,
+        },
+        "rerank_dynamic_topk": {
+            "per_query": [
+                {
+                    "query_id": result.query_id,
+                    "rerank_topk": result.metadata.get("rerank_topk", 0),
+                    "rerank_gap": result.metadata.get("rerank_gap", {}),
+                }
+                for result in enhanced_serving
+            ],
+            "avg_topk": round(
+                sum(
+                    result.metadata.get("rerank_topk", 0)
+                    for result in enhanced_serving
+                )
+                / max(1, len(enhanced_serving)),
+                4,
+            ),
+            "cliff_triggered": sum(
+                1
+                for result in enhanced_serving
+                if result.metadata.get("rerank_gap", {}).get("triggered", False)
+            ),
+        },
+    }
+    write_retrieval_report(data, settings)
+    # 生成与评估口径一致的图表（同步到 reports/figures/）
+    try:
+        generate_all_figures(data, settings.figures_dir)
+    except Exception as exc:  # noqa: BLE001
+        print(f"Warning: figure generation failed: {exc}")
+    return data
 
 
 async def run_evaluation() -> dict[str, Any]:
