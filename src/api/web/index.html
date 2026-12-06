@@ -125,11 +125,6 @@
     <div class="card">
       <div class="search-row">
         <textarea id="query" placeholder="Enter your question, e.g. How do I waive the annual fee?"></textarea>
-        <select id="topk" title="返回结果数量">
-          <option value="3">Top 3</option>
-          <option value="5" selected>Top 5</option>
-          <option value="10">Top 10</option>
-        </select>
         <button id="searchBtn" class="primary">搜索</button>
       </div>
       <div class="tip">提示：知识库为英文，使用英文提问检索效果更好</div>
@@ -174,7 +169,6 @@
   <script>
     const $ = (id) => document.getElementById(id);
     const queryEl = $("query");
-    const topkEl = $("topk");
     const btn = $("searchBtn");
     const errorEl = $("error");
     const loadingEl = $("loading");
@@ -260,7 +254,7 @@
         const response = await fetch("/api/v1/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ query, top_k: Number(topkEl.value) }),
+          body: JSON.stringify({ query }),
         });
         const data = await response.json();
         if (!response.ok) {
